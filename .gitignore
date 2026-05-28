@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.next-dev/
+out/
+.env
+.env.local
+*.db
+.db-journal
+.DS_Store
+Thumbs.db
+vault/
+*.log
+tsconfig.tsbuildinfo

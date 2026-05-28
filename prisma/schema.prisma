@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model AiProvider {
+  id        String    @id @default(cuid())
+  name      String
+  apiKey    String?
+  baseUrl   String
+  enabled   Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  models    AiModel[]
+}
+
+model AiModel {
+  id         String     @id @default(cuid())
+  providerId String
+  modelId    String
+  modelName  String
+  vision     Boolean    @default(false)
+  enabled    Boolean    @default(true)
+  isDefault  Boolean    @default(false)
+  provider   AiProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+}
+
+model UserSetting {
+  id          String   @id @default(cuid())
+  syncCode    String?  @unique
+  theme       String   @default("system")
+  language    String   @default("zh-CN")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  color     String
+  colorIndex Int
+  sortOrder Int      @default(0)
+  paraType  String?  // "project" | "area" | "resource" | null
+  createdAt DateTime @default(now())
+}
+
+model TimeRecord {
+  id           String   @id @default(cuid())
+  date         String
+  startTime    String
+  endTime      String?
+  startMinutes Int
+  endMinutes   Int?
+  title        String
+  note         String?
+  tagIds       String   @default("[]")
+  isAutoClosed Boolean  @default(false)
+  isSupplement Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  attachments  RecordAttachment[]
+}
+
+model RecordAttachment {
+  id            String     @id @default(cuid())
+  recordId      String
+  fileName      String
+  storedName    String
+  filePath      String
+  fileType      String
+  fileSize      Int
+  extractedText String?
+  syncStatus    String     @default("pending") // pending | extracting | classifying | synced | failed
+  syncError     String?
+  kbFileId      String?
+  folderName    String?
+  syncedAt      DateTime?
+  createdAt     DateTime  @default(now())
+  record        TimeRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+}
+
+model DailyReview {
+  id               String    @id @default(cuid())
+  date             String    @unique
+  aiAutoReview     String?
+  manualReview     String?
+  aiFeedback       String?
+  defaultReviewType String   @default("ai") // "ai" | "manual"
+  isGenerated      Boolean   @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model KbFolder {
+  id           String     @id @default(cuid())
+  name         String
+  parentId     String?
+  paraCategory String?    // "project" | "area" | "resource" | "archive"
+  description  String?
+  icon         String?
+  sortOrder    Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt()
+  parent       KbFolder?  @relation("KbFolderTree", fields: [parentId], references: [id])
+  children     KbFolder[] @relation("KbFolderTree")
+  files        KbFile[]
+}
+
+model KbFile {
+  id              String    @id @default(cuid())
+  title           String?
+  fileName        String
+  fileType        String
+  fileSize        Int
+  filePath        String
+  extractedText   String?
+  folderId        String?
+  folderName      String?
+  isChecked       Boolean   @default(false)
+  aiAnalysis      String?
+  metadata        String?
+  tags            String?   @default("[]")
+  linkedRecordIds String?   @default("[]")
+  linkedFileIds   String?   @default("[]")
+  contentHash     String?
+  version         Int       @default(1)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt()
+  folder          KbFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+}
+
+model AiConversation {
+  id        String   @id @default(cuid())
+  messages  String   @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt()
+}
+
+model Memory {
+  id        String   @id @default(cuid())
+  content   String
+  category  String   @default("general")
+  importance Int     @default(3)
+  sourceDate String?
+  createdAt DateTime @default(now())
+}
+
+model SystemPrompt {
+  id        String   @id @default(cuid())
+  name      String
+  content   String
+  isActive  Boolean   @default(true)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt()
+}
